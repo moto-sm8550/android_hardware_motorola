@@ -26,6 +26,8 @@
 
 #include "FrameSource.h"
 
+#include "DebugProperties.h"
+
 #include "core/BufferPool.h"
 
 #include <android-base/logging.h>
@@ -590,22 +592,28 @@ class ProviderFrameSource::DeviceCallback : public BnCameraDeviceCallback {
 };
 
 bool ProviderFrameSource::connectProvider() {
-    Collector c;
-    AServiceManager_forEachDeclaredInstance(ICameraProvider::descriptor, &c, collectInstance);
-    for (const std::string& inst : c.instances) {
-        // "external/N" serves USB cameras; the built-in camera is the one we want.
-        if (inst.rfind("external", 0) == 0) continue;
-        const std::string candidate = std::string(ICameraProvider::descriptor) + "/" + inst;
-        ndk::SpAIBinder binder(AServiceManager_checkService(candidate.c_str()));
-        if (binder.get() == nullptr) continue;
-        mProvider = ICameraProvider::fromBinder(binder);
-        if (mProvider != nullptr) {
-            LOG(INFO) << "Camera provider " << candidate;
-            return true;
+    std::string name = debugString("vendor.face.motorola.camera_provider", "");
+    if (name.empty()) {
+        Collector c;
+        AServiceManager_forEachDeclaredInstance(ICameraProvider::descriptor, &c, collectInstance);
+        for (const std::string& inst : c.instances) {
+            // "external/N" serves USB cameras; the built-in camera is the one we want.
+            if (inst.rfind("external", 0) == 0) continue;
+            const std::string candidate = std::string(ICameraProvider::descriptor) + "/" + inst;
+            ndk::SpAIBinder binder(AServiceManager_checkService(candidate.c_str()));
+            if (binder.get() == nullptr) continue;
+            mProvider = ICameraProvider::fromBinder(binder);
+            if (mProvider != nullptr) {
+                LOG(INFO) << "Camera provider " << candidate;
+                return true;
+            }
         }
+        LOG(ERROR) << "No camera provider instance is declared and running";
+        return false;
     }
-    LOG(ERROR) << "No camera provider instance is declared and running";
-    return false;
+    ndk::SpAIBinder binder(AServiceManager_checkService(name.c_str()));
+    mProvider = binder.get() != nullptr ? ICameraProvider::fromBinder(binder) : nullptr;
+    return mProvider != nullptr;
 }
 
 bool ProviderFrameSource::selectCamera() {
@@ -616,8 +624,8 @@ bool ProviderFrameSource::selectCamera() {
     }
 
     // The vendor app picked the first camera whose LENS_FACING is FRONT, not a
-    // fixed id; id "1" on rtwo.
-    const std::string preferred = "1";
+    // fixed id; id "1" on rtwo. The property lets a device override the choice.
+    const std::string preferred = debugString("vendor.face.motorola.camera_id", "1");
     std::string chosenName;
     std::shared_ptr<ICameraDevice> chosen, firstFront;
     std::string firstFrontName;
@@ -710,7 +718,8 @@ bool ProviderFrameSource::allocateBuffers(const HalStream& hs) {
                    << "; only YUV_420_888 is handled";
         return false;
     }
-    // Who owns the buffers (see selectCamera).
+    // Who owns the buffers (see selectCamera). "vendor.face.motorola.camera_hal_bufmgr"
+    // = 0/1 forces a mode for experiments.
     if (mBufMgmtVersion == kBufMgmtAidlDevice) {
         mHalBufferManager = true;
     } else if (mBufMgmtVersion == kBufMgmtSessionConfigurable) {
@@ -718,6 +727,8 @@ bool ProviderFrameSource::allocateBuffers(const HalStream& hs) {
     } else {
         mHalBufferManager = false;
     }
+    const int forced = debugInt("vendor.face.motorola.camera_hal_bufmgr", -1);
+    if (forced == 0 || forced == 1) mHalBufferManager = forced == 1;
     mMaxBuffers = hs.maxBuffers;
     LOG(INFO) << "Buffer management: version=" << mBufMgmtVersion
               << " halStream.enableHalBufferManager=" << hs.enableHalBufferManager << " => "
@@ -842,6 +853,10 @@ bool ProviderFrameSource::openAndConfigure() {
 bool ProviderFrameSource::start(Callback callback) {
     if (mStarted) return false;
     mConsumer = std::move(callback);
+    // Experiment switches, so a different combination can be tried without a rebuild.
+    mWidth = debugInt("vendor.face.motorola.camera_width", kDefaultWidth);
+    mHeight = debugInt("vendor.face.motorola.camera_height", kDefaultHeight);
+    mUseVendorTag = debugBool("vendor.face.motorola.camera_vendor_tag", true);
     mGaveUp = false;
     mConsecutiveErrors = 0;
     LOG(INFO) << "Camera setup: " << mWidth << "x" << mHeight << " vendor_tag=" << mUseVendorTag;
@@ -1304,7 +1319,7 @@ class HidlProviderFrameSource::DeviceCallback : public hidl_dev35::ICameraDevice
 };
 
 bool HidlProviderFrameSource::connectProvider() {
-    std::string name;
+    std::string name = debugString("vendor.face.motorola.camera_provider", "");
     if (name.empty()) {
         ::android::hardware::hidl_vec<::android::hardware::hidl_string> instances;
         auto sm = ::android::hardware::defaultServiceManager1_2();
@@ -1355,7 +1370,7 @@ bool HidlProviderFrameSource::selectCamera() {
         return false;
     }
 
-    const std::string preferred = "1";
+    const std::string preferred = debugString("vendor.face.motorola.camera_id", "1");
     std::string chosenName, firstFrontName;
     ::android::sp<hidl_dev32::ICameraDevice> chosen, firstFront;
     int chosenBufMgmt = -1, firstFrontBufMgmt = -1;
@@ -1560,8 +1575,11 @@ bool HidlProviderFrameSource::allocateBuffers(const HalStreamInfo& hs) {
         return false;
     }
     // HIDL_DEVICE_3_5 (0) means the HAL supports the 3.5 buffer manager; use it
-    // like cameraserver does.
+    // like cameraserver does. "vendor.face.motorola.camera_hal_bufmgr" = 0/1
+    // forces a mode for experiments.
     mHalBufferManager = mBufMgmtVersion == 0;
+    const int forced = debugInt("vendor.face.motorola.camera_hal_bufmgr", -1);
+    if (forced == 0 || forced == 1) mHalBufferManager = forced == 1;
     mMaxBuffers = hs.maxBuffers;
     LOG(INFO) << "Buffer management: version=" << mBufMgmtVersion << " => "
               << (mHalBufferManager ? "HAL managed" : "client managed");
@@ -1673,9 +1691,9 @@ bool HidlProviderFrameSource::openAndConfigure() {
 bool HidlProviderFrameSource::start(Callback callback) {
     if (mStarted) return false;
     mConsumer = std::move(callback);
-    mWidth = kDefaultWidth;
-    mHeight = kDefaultHeight;
-    mUseVendorTag = true;
+    mWidth = debugInt("vendor.face.motorola.camera_width", kDefaultWidth);
+    mHeight = debugInt("vendor.face.motorola.camera_height", kDefaultHeight);
+    mUseVendorTag = debugBool("vendor.face.motorola.camera_vendor_tag", true);
     mGaveUp = false;
     mConsecutiveErrors = 0;
     LOG(INFO) << "HIDL camera setup: " << mWidth << "x" << mHeight
@@ -2021,7 +2039,7 @@ void HidlProviderFrameSource::stop() {
 // True when an AIDL camera provider instance is declared and running. The HIDL
 // provider is the fallback on devices that only ship provider@2.4.
 bool hasAidlCameraProvider() {
-    const std::string name;
+    const std::string name = debugString("vendor.face.motorola.camera_provider", "");
     if (!name.empty()) {
         ndk::SpAIBinder binder(AServiceManager_checkService(name.c_str()));
         return binder.get() != nullptr;
