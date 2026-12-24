@@ -36,6 +36,15 @@ hal_server_domain(hal_face_motorola_arcsoft, hal_face)
 typeattribute hal_face_motorola_arcsoft hal_camera_client;
 typeattribute hal_face_motorola_arcsoft hal_graphics_allocator_client;
 
+# hal_client_domain() also puts the domain in halclientdomain, and setting the two
+# client attributes by hand skips that. Both hal_attribute(camera) and
+# hal_attribute(graphics_allocator) carry
+#   neverallow { hal_X_client -halclientdomain } domain:process fork;
+# so without this line precompiled_sepolicy fails the neverallow check even though
+# vendor_sepolicy.cil on its own compiles clean (it does not include the platform
+# neverallows).
+typeattribute hal_face_motorola_arcsoft halclientdomain;
+
 # The enrollment preview draws into a Surface that Settings owns: dequeueBuffer returns an
 # RGBA GraphicBuffer that this process imports. Qualcomm's gralloc client code
 # (qdgralloc -> libadreno_utils / libgsl, both mapped into this process, see
