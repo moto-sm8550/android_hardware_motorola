@@ -32,7 +32,11 @@ class FrameSource {
 // enroll/authenticate).
 std::unique_ptr<FrameSource> createFrameSource();
 
-// Front camera through ICameraProvider (ProviderFrameSource.cpp).
+// Front camera through the AIDL ICameraProvider (ProviderFrameSource.cpp).
+// Returns nullptr when no AIDL camera provider is running.
 std::unique_ptr<FrameSource> createProviderFrameSource();
+
+// Front camera through the HIDL provider@2.4 / device@3.5 (ProviderFrameSource.cpp).
+std::unique_ptr<FrameSource> createHidlProviderFrameSource();
 
 }  // namespace aidl::android::hardware::biometrics::face
