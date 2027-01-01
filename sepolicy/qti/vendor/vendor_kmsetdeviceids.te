@@ -6,3 +6,5 @@ init_daemon_domain(vendor_kmsetdeviceids)
 allow vendor_kmsetdeviceids self:qipcrtr_socket create_socket_perms_no_ioctl;
 
 allow vendor_kmsetdeviceids tee_device:chr_file rw_file_perms;
+
+get_prop(vendor_kmsetdeviceids, build_attestation_prop)
