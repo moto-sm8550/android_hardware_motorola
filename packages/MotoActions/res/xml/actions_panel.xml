@@ -41,4 +41,39 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory
+        android:key="back_tap_category"
+        android:title="@string/back_tap_category_title">
+
+        <SwitchPreferenceCompat
+            android:key="gesture_back_tap"
+            android:defaultValue="false"
+            android:title="@string/back_tap_gesture_title"
+            android:summary="@string/back_tap_gesture_summary"
+            android:icon="@drawable/ic_settings_back_tap" />
+
+        <ListPreference
+            android:key="gesture_back_tap_action"
+            android:dependency="gesture_back_tap"
+            android:defaultValue="screenshot"
+            android:title="@string/back_tap_action_title"
+            android:entries="@array/back_tap_action_entries"
+            android:entryValues="@array/back_tap_action_values"
+            android:summary="%s" />
+
+        <org.lineageos.settings.device.AppPickerPreference
+            android:key="gesture_back_tap_app"
+            android:dependency="gesture_back_tap"
+            android:title="@string/back_tap_app_title"
+            android:summary="@string/none" />
+
+        <SwitchPreferenceCompat
+            android:key="gesture_back_tap_screen_off"
+            android:dependency="gesture_back_tap"
+            android:defaultValue="false"
+            android:title="@string/back_tap_screen_off_title"
+            android:summary="@string/back_tap_screen_off_summary" />
+
+    </PreferenceCategory>
+
 </PreferenceScreen>

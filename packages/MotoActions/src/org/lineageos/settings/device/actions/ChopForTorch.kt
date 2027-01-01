@@ -45,11 +45,13 @@ class ChopForTorch(
                 }
             registerTorchCallback(callback, null)
             runCatching {
-                rearCameraId = cameraIdList.firstOrNull { cameraId ->
+                cameraIdList.forEach { cameraId ->
                     val characteristics = getCameraCharacteristics(cameraId)
-                    characteristics.get(CameraCharacteristics.LENS_FACING) ==
-                        CameraCharacteristics.LENS_FACING_BACK &&
-                        characteristics.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                    val orientation = characteristics.get(CameraCharacteristics.LENS_FACING)
+                    if (orientation == CameraCharacteristics.LENS_FACING_BACK) {
+                        rearCameraId = cameraId
+                        return@forEach
+                    }
                 }
             }
         }

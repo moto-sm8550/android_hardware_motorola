@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="back_tap_category_title">Quick tap</string>
+    <string name="back_tap_gesture_title">Double-tap back of phone</string>
+    <string name="back_tap_gesture_summary">Tap the back of your phone twice to perform an action</string>
+    <string name="back_tap_action_title">Action</string>
+    <string name="back_tap_app_title">App to open</string>
+    <string name="back_tap_screen_off_title">Allow when screen is off</string>
+    <string name="back_tap_screen_off_summary">Trigger double-tap while the display is off</string>
+
+    <string name="back_tap_action_screenshot">Take screenshot</string>
+    <string name="back_tap_action_media_play_pause">Play or pause media</string>
+    <string name="back_tap_action_torch">Toggle flashlight</string>
+    <string name="back_tap_action_camera">Open camera</string>
+    <string name="back_tap_action_notifications">Show notifications</string>
+    <string name="back_tap_action_assistant">Open digital assistant</string>
+    <string name="back_tap_action_launch_app">Open app</string>
+</resources>

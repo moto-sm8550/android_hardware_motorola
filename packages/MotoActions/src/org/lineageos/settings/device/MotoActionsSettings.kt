@@ -20,6 +20,18 @@ object MotoActionsSettings {
     const val GESTURE_IR_WAKEUP_KEY = "gesture_hand_wave"
     const val GESTURE_PICK_UP_KEY = "gesture_pick_up"
     const val GESTURE_POCKET_KEY = "gesture_pocket"
+    const val GESTURE_BACK_TAP_KEY = "gesture_back_tap"
+    const val GESTURE_BACK_TAP_ACTION_KEY = "gesture_back_tap_action"
+    const val GESTURE_BACK_TAP_APP_KEY = "gesture_back_tap_app"
+    const val GESTURE_BACK_TAP_SCREEN_OFF_KEY = "gesture_back_tap_screen_off"
+
+    const val BACK_TAP_ACTION_SCREENSHOT = "screenshot"
+    const val BACK_TAP_ACTION_MEDIA_PLAY_PAUSE = "media_play_pause"
+    const val BACK_TAP_ACTION_TORCH = "torch"
+    const val BACK_TAP_ACTION_CAMERA = "camera"
+    const val BACK_TAP_ACTION_NOTIFICATIONS = "notifications"
+    const val BACK_TAP_ACTION_ASSISTANT = "assistant"
+    const val BACK_TAP_ACTION_LAUNCH_APP = "launch_app"
 
     const val DOZE_ENABLE = "doze_enable"
     const val ALWAYS_ON_DISPLAY = "always_on_display"

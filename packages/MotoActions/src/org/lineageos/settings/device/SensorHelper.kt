@@ -64,6 +64,7 @@ class SensorHelper(private val context: Context) {
         const val SENSOR_TYPE_MMI_FLAT_UP = 65537
         const val SENSOR_TYPE_MMI_FLAT_DOWN = 65538
         const val SENSOR_TYPE_MMI_STOW = 65539
+        const val SENSOR_TYPE_MMI_TAP = 65581
 
         private const val BATCH_LATENCY_IN_MS = 100
     }

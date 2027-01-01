@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string-array name="back_tap_action_entries" translatable="false">
+        <item>@string/back_tap_action_screenshot</item>
+        <item>@string/back_tap_action_media_play_pause</item>
+        <item>@string/back_tap_action_torch</item>
+        <item>@string/back_tap_action_camera</item>
+        <item>@string/back_tap_action_notifications</item>
+        <item>@string/back_tap_action_assistant</item>
+        <item>@string/back_tap_action_launch_app</item>
+    </string-array>
+
+    <string-array name="back_tap_action_values" translatable="false">
+        <item>screenshot</item>
+        <item>media_play_pause</item>
+        <item>torch</item>
+        <item>camera</item>
+        <item>notifications</item>
+        <item>assistant</item>
+        <item>launch_app</item>
+    </string-array>
+</resources>

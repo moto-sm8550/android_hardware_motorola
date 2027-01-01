@@ -16,6 +16,7 @@ import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.os.IBinder
 import android.util.Log
 import androidx.preference.PreferenceManager
+import org.lineageos.settings.device.actions.BackTap
 import org.lineageos.settings.device.actions.ChopForTorch
 import org.lineageos.settings.device.actions.DozePulse
 import org.lineageos.settings.device.actions.FlipToMute
@@ -26,6 +27,7 @@ import org.lineageos.settings.device.actions.UpdatedStateNotifier
 class MotoActionsService : Service() {
 
     private lateinit var dozePulse: DozePulse
+    private lateinit var backTap: BackTap
 
     private val updatedStateNotifiers = mutableListOf<UpdatedStateNotifier>()
 
@@ -42,7 +44,11 @@ class MotoActionsService : Service() {
                         MotoActionsSettings.GESTURE_POCKET_KEY,
                         MotoActionsSettings.GESTURE_IR_SILENCER_KEY,
                         MotoActionsSettings.GESTURE_FLIP_TO_MUTE_KEY,
-                        MotoActionsSettings.GESTURE_LIFT_TO_SILENCE_KEY -> updateState()
+                        MotoActionsSettings.GESTURE_LIFT_TO_SILENCE_KEY,
+                        MotoActionsSettings.GESTURE_BACK_TAP_KEY,
+                        MotoActionsSettings.GESTURE_BACK_TAP_ACTION_KEY,
+                        MotoActionsSettings.GESTURE_BACK_TAP_APP_KEY,
+                        MotoActionsSettings.GESTURE_BACK_TAP_SCREEN_OFF_KEY -> updateState()
                     }
                 }
                 registerOnSharedPreferenceChangeListener(prefListener)
@@ -50,8 +56,10 @@ class MotoActionsService : Service() {
         val sensorHelper = SensorHelper(this)
 
         dozePulse = DozePulse(this, sharedPrefs, sensorHelper)
+        backTap = BackTap(this, sharedPrefs, sensorHelper)
 
         updatedStateNotifiers.add(dozePulse)
+        updatedStateNotifiers.add(backTap)
         updatedStateNotifiers.add(ChopForTorch(this, sharedPrefs, sensorHelper))
         updatedStateNotifiers.add(ProximitySilencer(this, sharedPrefs, sensorHelper))
         updatedStateNotifiers.add(FlipToMute(this, sharedPrefs, sensorHelper))
@@ -78,8 +86,14 @@ class MotoActionsService : Service() {
         object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
-                    Intent.ACTION_SCREEN_OFF -> dozePulse.onScreenStateChanged(false)
-                    Intent.ACTION_SCREEN_ON -> dozePulse.onScreenStateChanged(true)
+                    Intent.ACTION_SCREEN_OFF -> {
+                        dozePulse.onScreenStateChanged(false)
+                        backTap.onScreenStateChanged(false)
+                    }
+                    Intent.ACTION_SCREEN_ON -> {
+                        dozePulse.onScreenStateChanged(true)
+                        backTap.onScreenStateChanged(true)
+                    }
                 }
             }
         }
