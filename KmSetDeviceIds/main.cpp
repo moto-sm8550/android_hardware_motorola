@@ -12,6 +12,18 @@
 using ::android::base::GetProperty;
 using ::android::base::InitLogging;
 
+namespace {
+
+std::string getAttestationProperty(const std::string& name) {
+    if (auto value = GetProperty("ro.product." + name + "_for_attestation", ""); !value.empty()) {
+        return value;
+    }
+    std::string fallback = "ro.product.vendor." + name;
+    return GetProperty(fallback, fallback + " unavailable");
+}
+
+}  // namespace
+
 int main(int argc, char** argv) {
     InitLogging(argv);
 
@@ -24,16 +36,15 @@ int main(int argc, char** argv) {
     ModemIds modem = fetchModemIds();
 
     DeviceInfo expected = {
-            .brand = GetProperty("ro.product.brand", "ro.product.brand unavailable"),
-            .device = GetProperty("ro.product.device", "ro.product.device unavailable"),
-            .product = GetProperty("ro.product.name", "ro.product.name unavailable"),
+            .brand = getAttestationProperty("brand"),
+            .device = getAttestationProperty("device"),
+            .product = getAttestationProperty("name"),
             .serial = argv[1],
             .imei = modem.imei,
             .imei2 = modem.imei2,
             .meid = modem.meid,
-            .manufacturer =
-                    GetProperty("ro.product.manufacturer", "ro.product.manufacturer unavailable"),
-            .model = GetProperty("ro.product.model", "ro.product.model unavailable"),
+            .manufacturer = getAttestationProperty("manufacturer"),
+            .model = getAttestationProperty("model"),
     };
     LOG(INFO) << "Device info:\n" << expected.format();
 
