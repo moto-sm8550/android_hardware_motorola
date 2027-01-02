@@ -54,13 +54,14 @@ class MotoActionsService : Service() {
                 registerOnSharedPreferenceChangeListener(prefListener)
             }
         val sensorHelper = SensorHelper(this)
+        val torchHelper = TorchHelper(this)
 
         dozePulse = DozePulse(this, sharedPrefs, sensorHelper)
-        backTap = BackTap(this, sharedPrefs, sensorHelper)
+        backTap = BackTap(this, sharedPrefs, sensorHelper, torchHelper)
 
         updatedStateNotifiers.add(dozePulse)
         updatedStateNotifiers.add(backTap)
-        updatedStateNotifiers.add(ChopForTorch(this, sharedPrefs, sensorHelper))
+        updatedStateNotifiers.add(ChopForTorch(this, sharedPrefs, sensorHelper, torchHelper))
         updatedStateNotifiers.add(ProximitySilencer(this, sharedPrefs, sensorHelper))
         updatedStateNotifiers.add(FlipToMute(this, sharedPrefs, sensorHelper))
         updatedStateNotifiers.add(LiftToSilence(this, sharedPrefs, sensorHelper))

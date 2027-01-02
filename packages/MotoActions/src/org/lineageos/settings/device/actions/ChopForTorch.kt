@@ -11,9 +11,6 @@ import android.content.SharedPreferences
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
-import android.hardware.camera2.CameraManager.TorchCallback
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
@@ -22,39 +19,15 @@ import android.util.Log
 import org.lineageos.settings.device.MotoActionsSettings.GESTURE_CHOP_CHOP_KEY
 import org.lineageos.settings.device.SensorHelper
 import org.lineageos.settings.device.SensorHelper.Companion.SENSOR_TYPE_MMI_CHOP_CHOP
+import org.lineageos.settings.device.TorchHelper
 
 class ChopForTorch(
     context: Context,
     private val sharedPreferences: SharedPreferences,
     private val sensorHelper: SensorHelper,
+    private val torchHelper: TorchHelper,
 ) : UpdatedStateNotifier {
 
-    private val cameraManager =
-        context.getSystemService(CameraManager::class.java).apply {
-            val callback =
-                object : TorchCallback() {
-                    override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                        if (cameraId != rearCameraId) return
-                        torchEnabled = enabled
-                    }
-
-                    override fun onTorchModeUnavailable(cameraId: String) {
-                        if (cameraId != rearCameraId) return
-                        torchEnabled = false
-                    }
-                }
-            registerTorchCallback(callback, null)
-            runCatching {
-                cameraIdList.forEach { cameraId ->
-                    val characteristics = getCameraCharacteristics(cameraId)
-                    val orientation = characteristics.get(CameraCharacteristics.LENS_FACING)
-                    if (orientation == CameraCharacteristics.LENS_FACING_BACK) {
-                        rearCameraId = cameraId
-                        return@forEach
-                    }
-                }
-            }
-        }
     private val vibrator = context.getSystemService(Vibrator::class.java)
     private val chopChopSensor: Sensor = sensorHelper.getSensor(SENSOR_TYPE_MMI_CHOP_CHOP)!!
     private val proximitySensor: Sensor = sensorHelper.getSensor(Sensor.TYPE_PROXIMITY)!!
@@ -63,8 +36,6 @@ class ChopForTorch(
 
     private var isEnabled = false
     private var proxCheckPending = false
-    private var torchEnabled = false
-    private var rearCameraId: String? = null
 
     @Synchronized
     override fun updateState() {
@@ -98,13 +69,8 @@ class ChopForTorch(
             Log.d(TAG, "proximity sensor covered, ignoring chop-chop")
             return
         }
-        vibrator.vibrate(VibrationEffect.createOneShot(250, VibrationEffect.DEFAULT_AMPLITUDE))
-
-        rearCameraId?.let { id ->
-            runCatching {
-                cameraManager.setTorchMode(id, !torchEnabled)
-                torchEnabled = !torchEnabled
-            }
+        if (torchHelper.toggle()) {
+            vibrator.vibrate(VibrationEffect.createOneShot(250, VibrationEffect.DEFAULT_AMPLITUDE))
         }
     }
 

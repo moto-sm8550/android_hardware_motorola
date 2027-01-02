@@ -14,9 +14,6 @@ import android.content.SharedPreferences
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
-import android.hardware.camera2.CameraManager.TorchCallback
 import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
@@ -44,11 +41,13 @@ import org.lineageos.settings.device.MotoActionsSettings.GESTURE_BACK_TAP_KEY
 import org.lineageos.settings.device.MotoActionsSettings.GESTURE_BACK_TAP_SCREEN_OFF_KEY
 import org.lineageos.settings.device.SensorHelper
 import org.lineageos.settings.device.SensorHelper.Companion.SENSOR_TYPE_MMI_TAP
+import org.lineageos.settings.device.TorchHelper
 
 class BackTap(
     private val context: Context,
     private val sharedPreferences: SharedPreferences,
     private val sensorHelper: SensorHelper,
+    private val torchHelper: TorchHelper,
 ) : UpdatedStateNotifier {
 
     private val tapSensor: Sensor? = sensorHelper.getSensor(SENSOR_TYPE_MMI_TAP)
@@ -61,45 +60,13 @@ class BackTap(
         context.getSystemService(StatusBarManager::class.java)
     private val searchManager: SearchManager = context.getSystemService(SearchManager::class.java)
     private val vibrator: Vibrator = context.getSystemService(Vibrator::class.java)
-    private val cameraManager: CameraManager = context.getSystemService(CameraManager::class.java)
     private val screenshotHelper = ScreenshotHelper(context)
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var screenOn = powerManager.isInteractive
     private var isListening = false
     private var proxIsCovered = false
-    private var torchEnabled = false
-    private var rearCameraId: String? = null
     private var lastTriggerTime = 0L
-
-    init {
-        if (tapSensor != null) {
-            cameraManager.registerTorchCallback(
-                object : TorchCallback() {
-                    override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                        if (cameraId != rearCameraId) return
-                        torchEnabled = enabled
-                    }
-
-                    override fun onTorchModeUnavailable(cameraId: String) {
-                        if (cameraId != rearCameraId) return
-                        torchEnabled = false
-                    }
-                },
-                null,
-            )
-            runCatching {
-                cameraManager.cameraIdList.forEach { cameraId ->
-                    val characteristics = cameraManager.getCameraCharacteristics(cameraId)
-                    val orientation = characteristics.get(CameraCharacteristics.LENS_FACING)
-                    if (orientation == CameraCharacteristics.LENS_FACING_BACK) {
-                        rearCameraId = cameraId
-                        return@forEach
-                    }
-                }
-            }
-        }
-    }
 
     @Synchronized
     fun onScreenStateChanged(screenOn: Boolean) {
@@ -156,12 +123,7 @@ class BackTap(
                 )
             }
             BACK_TAP_ACTION_TORCH -> {
-                rearCameraId?.let { id ->
-                    runCatching {
-                        cameraManager.setTorchMode(id, !torchEnabled)
-                        torchEnabled = !torchEnabled
-                    }
-                }
+                torchHelper.toggle()
             }
             BACK_TAP_ACTION_CAMERA -> {
                 wakeScreenIfNeeded()
